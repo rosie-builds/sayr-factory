@@ -415,6 +415,12 @@ app.whenReady().then(async () => {
       })
     })
   }
+}).catch((err) => {
+  // Without this, a throw during boot (a native module that will not load, a
+  // locked database, a bad temp path) leaves the process alive with no output,
+  // which looks exactly like a hang. Print it and exit non-zero instead.
+  process.stderr.write(`startup failed: ${err && err.stack ? err.stack : err}\n`)
+  app.exit(1)
 })
 
 app.on('window-all-closed', () => {
