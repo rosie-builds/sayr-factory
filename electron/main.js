@@ -373,7 +373,17 @@ app.on('second-instance', () => {
 app.whenReady().then(async () => {
   // Test, bench and screenshot runs always start from a clean database.
   if (isTest || isBench || isShots) {
-    fs.rmSync(app.getPath('userData'), { recursive: true, force: true })
+    // Delete only the app's own database files. Wiping the whole userData
+    // directory fails on Windows with EBUSY, because Chromium's own lockfile in
+    // there is held open by this very process.
+    const dir = app.getPath('userData')
+    for (const name of ['sayr.db', 'sayr.db-wal', 'sayr.db-shm', 'sayr.db-journal']) {
+      try {
+        fs.rmSync(path.join(dir, name), { force: true })
+      } catch {
+        /* a missing or already-gone file is fine */
+      }
+    }
   }
   openDb()
   registerIpc()
